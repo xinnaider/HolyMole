@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon.svg" width="88" height="88" alt="HolyMole icon" />
+  <img src="assets/icon.png" width="96" height="96" alt="HolyMole icon" />
 </p>
 
 <h1 align="center">HolyMole</h1>
