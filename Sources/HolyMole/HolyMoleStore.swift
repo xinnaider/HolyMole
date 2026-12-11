@@ -1,0 +1,200 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class HolyMoleStore {
+    var selectedSection: SidebarSection = .clean
+
+    var status: MoleStatusSnapshot?
+    var scanResult: CleanScanResult?
+    var diskAnalysis: DiskAnalysisResult?
+    var history: [MoleHistorySession] = []
+
+    var expandedCategoryIDs: Set<String> = []
+    var cleanFilter: String = ""
+    var confirmClean = false
+
+    var isRefreshingStatus = false
+    var isScanning = false
+    var isCleaning = false
+    var isAnalyzingDisk = false
+    var runningTool: MaintenanceTool?
+
+    var cleanOutputLines: [String] = []
+    var toolOutputs: [MaintenanceTool: [String]] = [:]
+    var errorMessage: String?
+
+    var showMenuBarIcon: Bool {
+        didSet {
+            UserDefaults.standard.set(showMenuBarIcon, forKey: Self.menuBarKey)
+        }
+    }
+
+    var refreshIntervalSeconds: Int {
+        didSet {
+            UserDefaults.standard.set(refreshIntervalSeconds, forKey: Self.intervalKey)
+            restartPolling()
+        }
+    }
+
+    private static let menuBarKey = "HolyMole.showMenuBarIcon"
+    private static let intervalKey = "HolyMole.refreshIntervalSeconds"
+
+    private let client = MoleClient()
+    private var statusTask: Task<Void, Never>?
+    private var pollingTask: Task<Void, Never>?
+    private var actionTask: Task<Void, Never>?
+
+    init() {
+        if UserDefaults.standard.object(forKey: Self.menuBarKey) != nil {
+            self.showMenuBarIcon = UserDefaults.standard.bool(forKey: Self.menuBarKey)
+        } else {
+            self.showMenuBarIcon = true
+        }
+        let savedInterval = UserDefaults.standard.integer(forKey: Self.intervalKey)
+        self.refreshIntervalSeconds = [10, 30, 60].contains(savedInterval) ? savedInterval : 30
+
+        refreshStatus()
+        refreshHistory()
+        restartPolling()
+    }
+
+    func refreshStatus() {
+        statusTask?.cancel()
+        statusTask = Task { [weak self] in
+            guard let self else { return }
+            self.isRefreshingStatus = true
+            defer { self.isRefreshingStatus = false }
+            do {
+                let snapshot = try await self.client.fetchStatus()
+                if !Task.isCancelled {
+                    self.status = snapshot
+                    self.errorMessage = nil
+                }
+            } catch {
+                if !Task.isCancelled {
+                    self.errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    func refreshHistory() {
+        Task { [weak self] in
+            guard let self else { return }
+            if let items = try? await self.client.fetchHistory() {
+                self.history = items
+            }
+        }
+    }
+
+    func scanClean() {
+        guard !isScanning && !isCleaning else { return }
+        confirmClean = false
+        cleanOutputLines = []
+        errorMessage = nil
+        actionTask?.cancel()
+        actionTask = Task { [weak self] in
+            guard let self else { return }
+            self.isScanning = true
+            defer { self.isScanning = false }
+            do {
+                let result = try await self.client.scanCleanDryRun()
+                if !Task.isCancelled {
+                    self.scanResult = result
+                    // Auto-expand the largest category so the user immediately sees what will be cleaned
+                    if let first = result.categories.first {
+                        self.expandedCategoryIDs = [first.id]
+                    }
+                }
+            } catch {
+                if !Task.isCancelled {
+                    self.errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    func executeClean() {
+        guard !isCleaning else { return }
+        confirmClean = false
+        errorMessage = nil
+        actionTask?.cancel()
+        actionTask = Task { [weak self] in
+            guard let self else { return }
+            self.isCleaning = true
+            defer { self.isCleaning = false }
+            do {
+                let lines = try await self.client.runClean()
+                if !Task.isCancelled {
+                    self.cleanOutputLines = lines
+                    self.scanResult = nil
+                    self.expandedCategoryIDs = []
+                    self.refreshStatus()
+                    self.refreshHistory()
+                }
+            } catch {
+                if !Task.isCancelled {
+                    self.errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    func toggleCategory(_ id: String) {
+        if expandedCategoryIDs.contains(id) {
+            expandedCategoryIDs.remove(id)
+        } else {
+            expandedCategoryIDs.insert(id)
+        }
+    }
+
+    func analyzeDisk(path: String? = nil) {
+        guard !isAnalyzingDisk else { return }
+        errorMessage = nil
+        Task { [weak self] in
+            guard let self else { return }
+            self.isAnalyzingDisk = true
+            defer { self.isAnalyzingDisk = false }
+            do {
+                let result = try await self.client.analyzeDisk(path: path)
+                self.diskAnalysis = result
+            } catch {
+                self.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func runTool(_ tool: MaintenanceTool, dryRun: Bool) {
+        guard runningTool == nil && !isCleaning else { return }
+        errorMessage = nil
+        Task { [weak self] in
+            guard let self else { return }
+            self.runningTool = tool
+            defer { self.runningTool = nil }
+            do {
+                let lines = try await self.client.runTool(tool, dryRun: dryRun)
+                self.toolOutputs[tool] = lines
+                if !dryRun {
+                    self.refreshStatus()
+                    self.refreshHistory()
+                }
+            } catch {
+                self.errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func restartPolling() {
+        pollingTask?.cancel()
+        let interval = max(10, refreshIntervalSeconds)
+        pollingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(interval))
+                if Task.isCancelled { break }
+                self?.refreshStatus()
+            }
+        }
+    }
+}

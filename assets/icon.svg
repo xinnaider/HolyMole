@@ -1,0 +1,22 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Outer obsidian squircle -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#111215" stroke="#262930" stroke-width="4"/>
+  <!-- Recessed inner card -->
+  <rect x="34" y="34" width="188" height="188" rx="40" fill="#17191D" stroke="#2B2F38" stroke-width="3"/>
+  <!-- Floating Coral Halo -->
+  <ellipse cx="128" cy="70" rx="34" ry="10" stroke="#E8633A" stroke-width="7"/>
+  <!-- Geometric Mole ears -->
+  <circle cx="84" cy="126" r="13" fill="#ECEEF2"/>
+  <circle cx="172" cy="126" r="13" fill="#ECEEF2"/>
+  <circle cx="84" cy="126" r="5.5" fill="#17191D"/>
+  <circle cx="172" cy="126" r="5.5" fill="#17191D"/>
+  <!-- Geometric Mole dome head peeking from ground -->
+  <path d="M74 182V146C74 114 98 94 128 94C158 94 182 114 182 146V182H74Z" fill="#ECEEF2"/>
+  <!-- Crisp dot eyes -->
+  <circle cx="107" cy="142" r="6" fill="#111215"/>
+  <circle cx="149" cy="142" r="6" fill="#111215"/>
+  <!-- Signature coral nose -->
+  <ellipse cx="128" cy="158" rx="13" ry="8.5" fill="#E8633A"/>
+  <!-- Ground horizon line -->
+  <rect x="58" y="182" width="140" height="8" rx="4" fill="#3A3F4B"/>
+</svg>
