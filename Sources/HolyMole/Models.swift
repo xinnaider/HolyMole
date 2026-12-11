@@ -164,6 +164,24 @@ struct MoleProcess: Decodable, Identifiable, Hashable, Sendable {
     }
 }
 
+struct ScanProgress: Equatable, Sendable {
+    var currentCategory: String = "Starting…"
+    var currentItem: String = ""
+    var categoriesSeen: Int = 0
+    var itemsFound: Int = 0
+    var bytesFound: UInt64 = 0
+
+    var fraction: Double {
+        let stageFrac = Double(categoriesSeen) / 7.5
+        let itemBoost = min(0.12, Double(itemsFound) * 0.0025)
+        return min(0.95, max(0.06, stageFrac + itemBoost))
+    }
+
+    var percent: Int {
+        Int((fraction * 100).rounded())
+    }
+}
+
 // MARK: - Smart Clean Dry-run Detailed Model
 
 struct CleanItem: Identifiable, Hashable, Sendable {

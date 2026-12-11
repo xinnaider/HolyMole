@@ -39,6 +39,7 @@ final class HolyMoleStore {
 
     /// Clickable completion notice shown in the sidebar when a background task finishes.
     var completedNotice: ActivityNotice?
+    var scanProgress = ScanProgress()
 
     var cleanOutputLines: [String] = []
     var toolOutputs: [MaintenanceTool: [String]] = [:]
@@ -70,7 +71,7 @@ final class HolyMoleStore {
 
     var activeTaskSummary: (section: SidebarSection, label: String)? {
         if isCleaning { return (.clean, "Cleaning caches…") }
-        if isScanning { return (.clean, "Scanning caches…") }
+        if isScanning { return (.clean, "Scanning · \(scanProgress.percent)%") }
         if isAnalyzingDisk { return (.disk, "Analyzing disk…") }
         if let tool = runningTool { return (.tools, "Running \(tool.title)…") }
         return nil
@@ -201,9 +202,14 @@ final class HolyMoleStore {
         actionTask = Task { [weak self] in
             guard let self else { return }
             self.isScanning = true
+            self.scanProgress = ScanProgress()
             defer { self.isScanning = false }
             do {
-                let result = try await self.client.scanCleanDryRun()
+                let result = try await self.client.scanCleanDryRun { [weak self] prog in
+                    Task { @MainActor [weak self] in
+                        self?.scanProgress = prog
+                    }
+                }
                 if !Task.isCancelled {
                     self.scanResult = result
                     if let first = result.categories.first {

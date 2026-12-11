@@ -242,7 +242,7 @@ struct SmartCleanView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     private func statusBanner(_ text: String, accent: Bool) -> some View {
-        ScanningStatusView(text: text, accent: accent)
+        ScanningStatusView(text: text, accent: accent, progress: store.isScanning ? store.scanProgress : nil)
     }
 }
 
@@ -403,20 +403,72 @@ struct PrimaryButton: View {
 private struct ScanningStatusView: View {
     let text: String
     let accent: Bool
+    let progress: ScanProgress?
     @State private var startedAt = Date()
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1.0)) { context in
             let elapsed = max(0, Int(context.date.timeIntervalSince(startedAt)))
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 Spacer()
                 HolyMoleHeroMascot(isActive: true)
+
                 Text(text)
-                    .font(Theme.mono(12.5, weight: .medium))
+                    .font(Theme.mono(13, weight: .semibold))
                     .foregroundStyle(accent ? Theme.warn : Theme.fg)
-                Text("Dry-run only · elapsed \(elapsed)s · you can switch tabs while it runs")
-                    .font(Theme.mono(10.5))
-                    .foregroundStyle(Theme.fg3)
+
+                if let p = progress {
+                    VStack(spacing: 8) {
+                        HStack {
+                            Text(p.currentCategory)
+                                .font(Theme.mono(11, weight: .medium))
+                                .foregroundStyle(Theme.fg2)
+                                .lineLimit(1)
+                            Spacer()
+                            Text("\(p.percent)%")
+                                .font(Theme.mono(11.5, weight: .semibold))
+                                .foregroundStyle(Theme.fg)
+                                .contentTransition(.numericText())
+                        }
+
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Theme.track)
+                                Capsule()
+                                    .fill(Theme.ok)
+                                    .frame(width: max(6, geo.size.width * p.fraction))
+                                    .animation(.easeOut(duration: 0.25), value: p.fraction)
+                            }
+                        }
+                        .frame(height: 4)
+
+                        HStack {
+                            Text(p.currentItem.isEmpty ? "Inspecting caches…" : p.currentItem)
+                                .font(Theme.mono(10))
+                                .foregroundStyle(Theme.fg3)
+                                .lineLimit(1)
+                            Spacer()
+                            if p.bytesFound > 0 {
+                                Text("\(ByteFormat.compact(p.bytesFound)) found · \(elapsed)s")
+                                    .font(Theme.mono(10))
+                                    .foregroundStyle(Theme.warn)
+                            } else {
+                                Text("\(elapsed)s")
+                                    .font(Theme.mono(10))
+                                    .foregroundStyle(Theme.fg3)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: 360)
+                    .padding(14)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.silkCardGradient))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                } else {
+                    Text("Elapsed \(elapsed)s · you can switch tabs while it runs")
+                        .font(Theme.mono(10.5))
+                        .foregroundStyle(Theme.fg3)
+                }
+
                 Spacer()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

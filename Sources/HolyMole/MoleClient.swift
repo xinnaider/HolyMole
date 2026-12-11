@@ -44,9 +44,9 @@ struct MoleClient: Sendable {
         return resp.sessions ?? []
     }
 
-    func scanCleanDryRun() async throws -> CleanScanResult {
+    func scanCleanDryRun(onProgress: @Sendable @escaping (ScanProgress) -> Void) async throws -> CleanScanResult {
         let cli = try resolveCLI()
-        let out = try await run(cli: cli, arguments: ["clean", "--dry-run"])
+        let out = try await runStreaming(cli: cli, arguments: ["clean", "--dry-run"], onProgress: onProgress)
         let text = stripANSI(String(data: out, encoding: .utf8) ?? "")
         return Self.parseDryRunOutput(text)
     }
@@ -113,6 +113,92 @@ struct MoleClient: Sendable {
                     return
                 }
                 continuation.resume(returning: outData)
+            }
+        }
+    }
+
+    private func runStreaming(
+        cli: String,
+        arguments: [String],
+        onProgress: @Sendable @escaping (ScanProgress) -> Void
+    ) async throws -> Data {
+        try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: cli)
+                process.arguments = arguments
+
+                var env = ProcessInfo.processInfo.environment
+                env["NO_COLOR"] = "1"
+                env["TERM"] = "dumb"
+                env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+                process.environment = env
+
+                let stdout = Pipe()
+                let stderr = Pipe()
+                process.standardOutput = stdout
+                process.standardError = stderr
+
+                do {
+                    try process.run()
+                } catch {
+                    continuation.resume(throwing: error)
+                    return
+                }
+
+                let reader = stdout.fileHandleForReading
+                var allData = Data()
+                var lineBuf = ""
+                var progress = ScanProgress()
+                var seenCategories = Set<String>()
+                onProgress(progress)
+
+                while true {
+                    let chunk = reader.availableData
+                    if chunk.isEmpty { break }
+                    allData.append(chunk)
+                    if let str = String(data: chunk, encoding: .utf8) {
+                        lineBuf += str
+                        while let nl = lineBuf.firstIndex(of: "\n") {
+                            let raw = String(lineBuf[..<nl])
+                            lineBuf = String(lineBuf[lineBuf.index(after: nl)...])
+                            let cleaned = raw
+                                .replacingOccurrences(of: #"\u{001B}\[[0-9;]*[A-Za-z]"#, with: "", options: .regularExpression)
+                                .trimmingCharacters(in: .whitespacesAndNewlines)
+                            if cleaned.hasPrefix("➤") {
+                                let cat = cleaned.dropFirst().trimmingCharacters(in: .whitespaces)
+                                if !cat.isEmpty {
+                                    progress.currentCategory = cat
+                                    if seenCategories.insert(cat).inserted {
+                                        progress.categoriesSeen = seenCategories.count
+                                    }
+                                    onProgress(progress)
+                                }
+                            } else if cleaned.hasPrefix("○") || cleaned.hasPrefix("•") {
+                                let body = cleaned.dropFirst().trimmingCharacters(in: .whitespaces)
+                                let itemName = body.components(separatedBy: " · ").first ?? body
+                                let bytes = ByteFormat.parseHumanSize(body)
+                                progress.currentItem = itemName
+                                if bytes > 0 {
+                                    progress.itemsFound += 1
+                                    progress.bytesFound += bytes
+                                }
+                                onProgress(progress)
+                            }
+                        }
+                    }
+                }
+
+                let errData = stderr.fileHandleForReading.readDataToEndOfFile()
+                process.waitUntilExit()
+
+                if process.terminationStatus != 0 && allData.isEmpty {
+                    let msg = String(data: errData, encoding: .utf8)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    continuation.resume(throwing: MoleClientError.executionFailed(process.terminationStatus, msg))
+                    return
+                }
+                continuation.resume(returning: allData)
             }
         }
     }
