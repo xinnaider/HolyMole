@@ -12,8 +12,7 @@ struct HealthView: View {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                         if let disk = s.primaryDisk {
                             MetricCard(
-                                icon: "internaldrive.fill",
-                                tint: disk.usedPercent >= 85 ? Theme.warn : Color(hex: 0x38BDF8),
+                                icon: "internaldrive",
                                 title: "Disk",
                                 headline: "\(Int(disk.usedPercent.rounded()))%",
                                 subline: "\(ByteFormat.compact(disk.freeBytes)) free of \(ByteFormat.compact(disk.total))",
@@ -25,8 +24,7 @@ struct HealthView: View {
                         }
 
                         MetricCard(
-                            icon: "memorychip.fill",
-                            tint: Color(hex: 0x9B7BFF),
+                            icon: "memorychip",
                             title: "Memory",
                             headline: "\(Int(s.memory.usedPercent.rounded()))%",
                             subline: "\(ByteFormat.gib(s.memory.used)) / \(ByteFormat.gib(s.memory.total))",
@@ -37,8 +35,7 @@ struct HealthView: View {
                         )
 
                         MetricCard(
-                            icon: "cpu.fill",
-                            tint: Color(hex: 0x38BDF8),
+                            icon: "cpu",
                             title: "CPU",
                             headline: "\(Int(s.cpu.usage.rounded()))%",
                             subline: s.cpu.logicalCPU.map { "\($0) logical cores" } ?? "Apple Silicon",
@@ -50,8 +47,7 @@ struct HealthView: View {
 
                         if let bat = s.primaryBattery {
                             MetricCard(
-                                icon: "bolt.batteryblock.fill",
-                                tint: Color(hex: 0x34D399),
+                                icon: "battery.100percent",
                                 title: "Battery",
                                 headline: "\(Int(bat.percent.rounded()))%",
                                 subline: [bat.status, bat.health].compactMap { $0 }.joined(separator: " · "),
@@ -85,11 +81,11 @@ struct HealthView: View {
                         .foregroundStyle(Theme.fg)
                     Text(diskHigh ? "Disk Tight" : "Healthy")
                         .font(Theme.mono(10, weight: .medium))
-                        .foregroundStyle(diskHigh ? Theme.warn : Color(hex: 0x34D399))
+                        .foregroundStyle(diskHigh ? Theme.warn : Theme.fg2)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(
-                            Capsule().fill((diskHigh ? Theme.warn : Color(hex: 0x34D399)).opacity(0.14))
+                            Capsule().fill(diskHigh ? Theme.warn.opacity(0.12) : Color.white.opacity(0.06))
                         )
                 }
                 if let disk = s.primaryDisk {
@@ -111,7 +107,7 @@ struct HealthView: View {
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Theme.panel.opacity(0.88))
+                .fill(Theme.panel.opacity(0.92))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -139,18 +135,17 @@ private struct HealthRing: View {
 
     var body: some View {
         let ratio = max(0, min(1, Double(score) / 100.0))
-        let color = score < 60 ? Theme.warn : Color(hex: 0x34D399)
+        let color = score < 60 ? Theme.warn : Theme.ok
         ZStack {
             Circle()
-                .stroke(Theme.track, lineWidth: 5)
+                .stroke(Theme.track, lineWidth: 4.5)
             Circle()
                 .trim(from: 0, to: ratio)
-                .stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: color.opacity(0.45), radius: 5)
-                .animation(.easeOut(duration: 0.45), value: score)
+                .animation(.easeOut(duration: 0.4), value: score)
             Text("\(score)")
-                .font(Theme.mono(15, weight: .semibold))
+                .font(Theme.mono(14.5, weight: .semibold))
                 .foregroundStyle(Theme.fg)
                 .contentTransition(.numericText())
         }
@@ -160,7 +155,6 @@ private struct HealthRing: View {
 
 private struct MetricCard: View {
     let icon: String
-    let tint: Color
     let title: String
     let headline: String
     let subline: String
@@ -174,9 +168,10 @@ private struct MetricCard: View {
 
     var body: some View {
         let lit = Int((max(0, min(100, percent)) / 100.0 * Double(segments)).rounded())
+        let activeColor = isWarn ? Theme.warn : Theme.ok
         VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 9) {
-                KPIIconBadge(systemName: icon, tint: isWarn ? Theme.warn : tint, size: 28)
+                KPIIconBadge(systemName: icon, tint: isWarn ? Theme.warn : Theme.fg2, size: 28)
                 Text(title)
                     .font(Theme.mono(12, weight: .medium))
                     .foregroundStyle(Theme.fg2)
@@ -190,16 +185,20 @@ private struct MetricCard: View {
             HStack(spacing: 3) {
                 ForEach(0..<segments, id: \.self) { i in
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                        .fill(i < lit ? (isWarn ? Theme.warn : tint) : Theme.track)
-                        .frame(height: 7)
+                        .fill(i < lit ? activeColor : Theme.track)
+                        .frame(height: 6.5)
                 }
             }
             .animation(.easeOut(duration: 0.22), value: lit)
 
             if sparkline.count >= 2 {
-                SparklineWave(values: sparkline, tint: isWarn ? Theme.warn : tint)
-                    .frame(height: 22)
+                SparklineWave(values: sparkline, tint: activeColor)
+                    .frame(height: 24)
+            } else {
+                Spacer(minLength: 0)
             }
+
+            Spacer(minLength: 0)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(subline)
@@ -216,10 +215,10 @@ private struct MetricCard: View {
             }
         }
         .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 152, maxHeight: 152, alignment: .topLeading)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Theme.panel.opacity(0.88))
+                .fill(Theme.panel.opacity(0.92))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -260,12 +259,12 @@ private struct SparklineWave: View {
             ctx.fill(
                 fill,
                 with: .linearGradient(
-                    Gradient(colors: [tint.opacity(0.22), tint.opacity(0.0)]),
+                    Gradient(colors: [tint.opacity(0.14), tint.opacity(0.0)]),
                     startPoint: CGPoint(x: 0, y: 0),
                     endPoint: CGPoint(x: 0, y: size.height)
                 )
             )
-            ctx.stroke(line, with: .color(tint.opacity(0.85)), lineWidth: 1.4)
+            ctx.stroke(line, with: .color(tint.opacity(0.75)), lineWidth: 1.3)
         }
     }
 }

@@ -327,7 +327,6 @@ private struct CategoryAccordion: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7)
-
                         if idx < category.items.count - 1 {
                             Rectangle()
                                 .fill(Theme.line.opacity(0.6))
@@ -352,12 +351,12 @@ private struct CategoryAccordion: View {
 
     private static func categoryIcon(for name: String) -> (String, Color) {
         let lower = name.lowercased()
-        if lower.contains("browser") { return ("globe", Color(hex: 0x38BDF8)) }
-        if lower.contains("user") { return ("folder.fill", Theme.warn) }
-        if lower.contains("dev") || lower.contains("xcode") { return ("hammer.fill", Color(hex: 0xF59E0B)) }
-        if lower.contains("log") { return ("doc.text.fill", Color(hex: 0x94A3B8)) }
-        if lower.contains("app") { return ("square.stack.3d.up.fill", Color(hex: 0x9B7BFF)) }
-        return ("sparkles", Color(hex: 0x34D399))
+        if lower.contains("browser") { return ("globe", Theme.fg2) }
+        if lower.contains("user") { return ("folder", Theme.fg2) }
+        if lower.contains("dev") || lower.contains("xcode") { return ("hammer", Theme.fg2) }
+        if lower.contains("log") { return ("doc.text", Theme.fg2) }
+        if lower.contains("app") { return ("square.stack.3d.up", Theme.fg2) }
+        return ("sparkles", Theme.fg2)
     }
 }
 

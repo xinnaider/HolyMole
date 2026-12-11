@@ -20,7 +20,7 @@ struct OnboardingView: View {
                     .font(Theme.mono(11.5))
                     .foregroundStyle(Theme.fg2)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 420)
+                    .frame(maxWidth: 440)
             }
 
             VStack(spacing: 10) {
@@ -48,17 +48,20 @@ struct OnboardingView: View {
                     title: "Full Disk Access",
                     subtitle: store.hasFullDiskAccess
                         ? "Granted — full cache & app leftovers visibility"
-                        : "Recommended to inspect Safari, Mail, and protected app caches",
+                        : "Drag HolyMole into System Settings → Full Disk Access",
                     granted: store.hasFullDiskAccess
                 ) {
                     if !store.hasFullDiskAccess {
-                        PrimaryButton(title: "Open Settings ↗", accent: true) {
-                            store.openFullDiskAccessSettings()
+                        HStack(spacing: 8) {
+                            DraggableAppIcon()
+                            PrimaryButton(title: "Open Settings ↗", accent: true) {
+                                store.openFullDiskAccessSettings()
+                            }
                         }
                     }
                 }
             }
-            .frame(maxWidth: 500)
+            .frame(maxWidth: 540)
 
             HStack(spacing: 10) {
                 PrimaryButton(title: "Recheck", accent: false) {
@@ -79,6 +82,36 @@ struct OnboardingView: View {
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private struct DraggableAppIcon: View {
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            MoleMarkView(size: 18)
+            Text("Drag app")
+                .font(Theme.mono(10.5, weight: .medium))
+                .foregroundStyle(Theme.fg)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isHovered ? Theme.elevated : Theme.bg)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(isHovered ? Theme.warn.opacity(0.6) : Theme.lineHi, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+        )
+        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .onHover { isHovered = $0 }
+        .onDrag {
+            let url = URL(fileURLWithPath: Bundle.main.bundlePath)
+            return NSItemProvider(object: url as NSURL)
+        }
+        .help("Drag HolyMole.app into System Settings → Full Disk Access")
     }
 }
 

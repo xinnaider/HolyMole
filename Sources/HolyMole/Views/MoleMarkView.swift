@@ -87,91 +87,110 @@ struct HolyMoleHeroMascot: View {
                     )
                     .frame(width: 112, height: 112)
 
-                // Tactile glass squircle capsule
-                ZStack {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(hex: 0x1F222B), Color(hex: 0x12141A)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
+                // Tactile glass squircle capsule (uses bundled Nano Banana mascot.png if present)
+                Group {
+                    if let url = Bundle.main.url(forResource: "mascot", withExtension: "png"),
+                       let nsImg = NSImage(contentsOf: url)
+                    {
+                        Image(nsImage: nsImg)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 84, height: 84)
+                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                    .stroke(
+                                        LinearGradient(
+                                            colors: [Color.white.opacity(0.24), Color.white.opacity(0.06)],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        ),
+                                        lineWidth: 1
+                                    )
                             )
-                        )
-                        .overlay(
+                            .shadow(color: Color.black.opacity(0.45), radius: 14, y: 6)
+                            .offset(y: floatY * 0.6)
+                    } else {
+                        ZStack {
                             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .stroke(
+                                .fill(
                                     LinearGradient(
-                                        colors: [Color.white.opacity(0.22), Color.white.opacity(0.05)],
+                                        colors: [Color(hex: 0x1F222B), Color(hex: 0x12141A)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
-                                    ),
-                                    lineWidth: 1
+                                    )
                                 )
-                        )
-                        .shadow(color: Color.black.opacity(0.45), radius: 14, y: 6)
-
-                    // Floating halo
-                    Ellipse()
-                        .stroke(Theme.warn, lineWidth: 3.0)
-                        .frame(width: 30, height: 9)
-                        .shadow(color: Theme.warn.opacity(0.75), radius: 6)
-                        .offset(y: -22 + floatY * 0.7)
-
-                    // Mole silhouette
-                    VStack(spacing: 0) {
-                        Spacer().frame(height: 18)
-                        ZStack {
-                            // Ears
-                            HStack(spacing: 28) {
-                                Circle().fill(Theme.fg).frame(width: 10, height: 10)
-                                Circle().fill(Theme.fg).frame(width: 10, height: 10)
-                            }
-                            .offset(y: -4)
-
-                            // Head dome
-                            UnevenRoundedRectangle(
-                                topLeadingRadius: 20,
-                                bottomLeadingRadius: 4,
-                                bottomTrailingRadius: 4,
-                                topTrailingRadius: 20
-                            )
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color(hex: 0xF5F6F9), Color(hex: 0xCFD4DF)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                        .stroke(
+                                            LinearGradient(
+                                                colors: [Color.white.opacity(0.22), Color.white.opacity(0.05)],
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            ),
+                                            lineWidth: 1
+                                        )
                                 )
-                            )
-                            .frame(width: 38, height: 34)
+                                .shadow(color: Color.black.opacity(0.45), radius: 14, y: 6)
 
-                            // Eyes
-                            HStack(spacing: 12) {
-                                Circle().fill(Theme.bg).frame(width: 4.5, height: 4.5)
-                                Circle().fill(Theme.bg).frame(width: 4.5, height: 4.5)
+                            Ellipse()
+                                .stroke(Theme.warn, lineWidth: 3.0)
+                                .frame(width: 30, height: 9)
+                                .shadow(color: Theme.warn.opacity(0.75), radius: 6)
+                                .offset(y: -22 + floatY * 0.7)
+
+                            VStack(spacing: 0) {
+                                Spacer().frame(height: 18)
+                                ZStack {
+                                    HStack(spacing: 28) {
+                                        Circle().fill(Theme.fg).frame(width: 10, height: 10)
+                                        Circle().fill(Theme.fg).frame(width: 10, height: 10)
+                                    }
+                                    .offset(y: -4)
+
+                                    UnevenRoundedRectangle(
+                                        topLeadingRadius: 20,
+                                        bottomLeadingRadius: 4,
+                                        bottomTrailingRadius: 4,
+                                        topTrailingRadius: 20
+                                    )
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [Color(hex: 0xF5F6F9), Color(hex: 0xCFD4DF)],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                    )
+                                    .frame(width: 38, height: 34)
+
+                                    HStack(spacing: 12) {
+                                        Circle().fill(Theme.bg).frame(width: 4.5, height: 4.5)
+                                        Circle().fill(Theme.bg).frame(width: 4.5, height: 4.5)
+                                    }
+                                    .offset(y: -2)
+
+                                    Capsule()
+                                        .fill(Theme.warn)
+                                        .frame(width: 10, height: 6.5)
+                                        .offset(y: 6)
+                                }
+                                .offset(y: floatY * 0.25)
+
+                                Capsule()
+                                    .fill(Color.white.opacity(0.18))
+                                    .frame(width: 48, height: 3)
                             }
-                            .offset(y: -2)
-
-                            // Coral nose
-                            Capsule()
-                                .fill(Theme.warn)
-                                .frame(width: 10, height: 6.5)
-                                .offset(y: 6)
                         }
-                        .offset(y: floatY * 0.25)
-
-                        Capsule()
-                            .fill(Color.white.opacity(0.18))
-                            .frame(width: 48, height: 3)
+                        .frame(width: 76, height: 76)
                     }
                 }
-                .frame(width: 76, height: 76)
             }
             .frame(width: 124, height: 112)
         }
     }
 }
 
-/// Tactile Rex-style colored glass icon capsule for KPIs and categories.
+/// Clean monochrome icon badge for KPIs and categories.
 struct KPIIconBadge: View {
     let systemName: String
     let tint: Color
@@ -180,20 +199,14 @@ struct KPIIconBadge: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [tint.opacity(0.22), tint.opacity(0.08)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(Theme.elevated)
                 .overlay(
                     RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                        .stroke(tint.opacity(0.35), lineWidth: 1)
+                        .stroke(Theme.line, lineWidth: 1)
                 )
 
             Image(systemName: systemName)
-                .font(.system(size: size * 0.44, weight: .semibold))
+                .font(.system(size: size * 0.44, weight: .medium))
                 .foregroundStyle(tint)
         }
         .frame(width: size, height: size)
