@@ -18,8 +18,13 @@ struct MainWindowView: View {
                     Rectangle()
                         .fill(Theme.line)
                         .frame(width: 1)
+                        .ignoresSafeArea(edges: .top)
                     detailWorkspace
+                        .padding(.top, 14)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea(edges: .top)
                 .transition(.opacity)
             }
         }
@@ -42,7 +47,7 @@ struct MainWindowView: View {
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.top, 14)
+            .padding(.top, 40)
             .padding(.bottom, 16)
 
             VStack(spacing: 3) {

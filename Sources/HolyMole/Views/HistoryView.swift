@@ -28,7 +28,7 @@ struct HistoryView: View {
                     .frame(maxWidth: .infinity)
                 Spacer()
             } else {
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     LazyVStack(spacing: 6) {
                         ForEach(store.history) { session in
                             HStack(spacing: 12) {

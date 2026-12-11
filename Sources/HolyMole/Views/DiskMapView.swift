@@ -62,7 +62,7 @@ struct DiskMapView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let analysis = store.diskAnalysis {
                 let maxBytes = max(1, analysis.entries.first?.bytes ?? 1)
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     LazyVStack(spacing: 5) {
                         ForEach(analysis.entries.prefix(35)) { entry in
                             DiskEntryRow(entry: entry, maxBytes: maxBytes) {

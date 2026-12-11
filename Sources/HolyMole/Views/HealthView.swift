@@ -11,7 +11,7 @@ struct HealthView: View {
     @State private var inspected: InspectedMetric = .cpu
 
     var body: some View {
-        ScrollView {
+        ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
                 if let s = store.status {
                     heroCard(s)
@@ -81,15 +81,26 @@ struct HealthView: View {
                     }
 
                     consumersPanel(s)
+                } else if let error = store.errorMessage {
+                    VStack(spacing: 12) {
+                        HolyMoleHeroMascot(isActive: false)
+                        Text(error)
+                            .font(Theme.mono(12))
+                            .foregroundStyle(Theme.warn)
+                            .multilineTextAlignment(.center)
+                        PrimaryButton(title: "Retry", accent: true) {
+                            store.refreshStatus()
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 80)
                 } else {
-                    Text(store.errorMessage ?? "Loading telemetry···")
-                        .font(Theme.mono(12))
-                        .foregroundStyle(store.errorMessage != nil ? Theme.warn : Theme.fg3)
-                        .padding(.top, 24)
+                    HealthLoadingView()
                 }
             }
             .padding(20)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func heroCard(_ s: MoleStatusSnapshot) -> some View {
@@ -261,6 +272,81 @@ struct HealthView: View {
         if let c = b.cycleCount { parts.append("\(c) cycles") }
         if let t = thermal?.batteryTemp, t > 0 { parts.append(String(format: "%.1f°C", t)) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+private struct HealthLoadingView: View {
+    @State private var pulse = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 16) {
+                HolyMoleHeroMascot(isActive: true)
+                    .scaleEffect(0.68)
+                    .frame(width: 72, height: 72)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Initializing HolyMole…")
+                        .font(Theme.mono(14, weight: .semibold))
+                        .foregroundStyle(Theme.fg)
+                    Text("Reading disk, memory, CPU, and process telemetry")
+                        .font(Theme.mono(11))
+                        .foregroundStyle(Theme.fg3)
+                }
+                Spacer()
+            }
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Theme.silkCardGradient)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Theme.line, lineWidth: 1)
+            )
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                ForEach(0..<4, id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 9) {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color.white.opacity(0.06))
+                                .frame(width: 30, height: 30)
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(Color.white.opacity(0.06))
+                                .frame(width: 64, height: 11)
+                            Spacer()
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(Color.white.opacity(0.08))
+                                .frame(width: 42, height: 16)
+                        }
+
+                        Capsule()
+                            .fill(Color.white.opacity(0.06))
+                            .frame(height: 4)
+
+                        Spacer(minLength: 0)
+
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color.white.opacity(0.05))
+                            .frame(width: 120, height: 10)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, minHeight: 152, maxHeight: 152, alignment: .topLeading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Theme.silkCardGradient)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Theme.line, lineWidth: 1)
+                    )
+                }
+            }
+            .opacity(pulse ? 0.55 : 0.92)
+            .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: pulse)
+            .onAppear { pulse = true }
+        }
     }
 }
 

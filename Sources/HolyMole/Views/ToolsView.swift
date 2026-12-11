@@ -4,7 +4,7 @@ struct ToolsView: View {
     let store: HolyMoleStore
 
     var body: some View {
-        ScrollView {
+        ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Tools")

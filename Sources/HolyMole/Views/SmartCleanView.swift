@@ -166,7 +166,7 @@ struct SmartCleanView: View {
                     }
                 }
             }
-            ScrollView {
+            ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 6) {
                     let maxBytes = max(1, scan.categories.first?.bytes ?? 1)
                     ForEach(filteredCategories) { category in
