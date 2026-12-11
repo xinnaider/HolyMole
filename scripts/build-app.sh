@@ -14,12 +14,14 @@ rm -rf "$APP_BUNDLE"
 mkdir -p "${APP_BUNDLE}/Contents/MacOS" "${APP_BUNDLE}/Contents/Resources"
 cp "$BIN_PATH" "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
 # Bundle generated artwork and ambient loop video if present
+if [[ -f "${ROOT}/assets/icon.png" ]]; then
+    cp -p "${ROOT}/assets/icon.png" "${APP_BUNDLE}/Contents/Resources/app-icon.png"
+fi
 for asset in mascot.png kpi-disk.png kpi-memory.png kpi-cpu.png kpi-battery.png ambient-bg.png ambient-loop.mp4; do
     if [[ -f "${ROOT}/assets/${asset}" ]]; then
         cp -p "${ROOT}/assets/${asset}" "${APP_BUNDLE}/Contents/Resources/${asset}"
     fi
 done
-
 # Generate full-bleed 1024x1024 AppIcon.icns (prefer assets/icon.png, fallback to full-viewport SVG)
 TMP_ICON="$(mktemp -d)"
 ICONSET="${TMP_ICON}/AppIcon.iconset"

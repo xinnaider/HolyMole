@@ -5,187 +5,70 @@ struct MoleMarkView: View {
     var size: CGFloat = 24
 
     var body: some View {
-        Canvas { ctx, s in
-            let w = s.width
-            let h = s.height
-
-            // Floating coral halo
-            let haloRect = CGRect(x: w * 0.25, y: h * 0.12, width: w * 0.50, height: h * 0.14)
-            ctx.stroke(
-                Path(ellipseIn: haloRect),
-                with: .color(Theme.warn),
-                lineWidth: max(1.4, w * 0.075)
-            )
-
-            // Mole dome head
-            var dome = Path()
-            let left = w * 0.20
-            let right = w * 0.80
-            let top = h * 0.34
-            let bottom = h * 0.84
-            dome.move(to: CGPoint(x: left, y: bottom))
-            dome.addLine(to: CGPoint(x: left, y: h * 0.58))
-            dome.addQuadCurve(to: CGPoint(x: w * 0.5, y: top), control: CGPoint(x: left, y: top))
-            dome.addQuadCurve(to: CGPoint(x: right, y: h * 0.58), control: CGPoint(x: right, y: top))
-            dome.addLine(to: CGPoint(x: right, y: bottom))
-            dome.closeSubpath()
-            ctx.fill(dome, with: .color(Theme.fg))
-
-            // Dot eyes
-            let eyeR = max(1.2, w * 0.055)
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: w * 0.36 - eyeR, y: h * 0.58 - eyeR, width: eyeR * 2, height: eyeR * 2)),
-                with: .color(Theme.bg)
-            )
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: w * 0.64 - eyeR, y: h * 0.58 - eyeR, width: eyeR * 2, height: eyeR * 2)),
-                with: .color(Theme.bg)
-            )
-
-            // Coral nose
-            let noseW = w * 0.20
-            let noseH = h * 0.13
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: w * 0.5 - noseW / 2, y: h * 0.68 - noseH / 2, width: noseW, height: noseH)),
-                with: .color(Theme.warn)
-            )
+        if let url = Bundle.main.url(forResource: "app-icon", withExtension: "png"),
+           let nsImg = NSImage(contentsOf: url)
+        {
+            Image(nsImage: nsImg)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+        } else {
+            Canvas { ctx, s in
+                let w = s.width
+                let h = s.height
+                let haloRect = CGRect(x: w * 0.25, y: h * 0.12, width: w * 0.50, height: h * 0.14)
+                ctx.stroke(Path(ellipseIn: haloRect), with: .color(Theme.warn), lineWidth: max(1.4, w * 0.075))
+                var dome = Path()
+                dome.move(to: CGPoint(x: w * 0.20, y: h * 0.84))
+                dome.addLine(to: CGPoint(x: w * 0.20, y: h * 0.58))
+                dome.addQuadCurve(to: CGPoint(x: w * 0.5, y: h * 0.34), control: CGPoint(x: w * 0.20, y: h * 0.34))
+                dome.addQuadCurve(to: CGPoint(x: w * 0.80, y: h * 0.58), control: CGPoint(x: w * 0.80, y: h * 0.34))
+                dome.addLine(to: CGPoint(x: w * 0.80, y: h * 0.84))
+                dome.closeSubpath()
+                ctx.fill(dome, with: .color(Theme.fg))
+            }
+            .frame(width: size, height: size)
         }
-        .frame(width: size, height: size)
     }
 }
 
-/// Animated HolyMole hero mascot with levitating halo and sonar pulse when scanning/cleaning.
+/// Borderless floating transparent HolyMole mascot with gentle levitation and sonar rings when active.
 struct HolyMoleHeroMascot: View {
     let isActive: Bool
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1.0 / 30.0)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
-            let floatY = sin(t * 2.2) * 3.0
-            let pulse = (t * 0.85).truncatingRemainder(dividingBy: 1.0)
+            let floatY = sin(t * 2.1) * 3.0
+            let pulse = (t * 0.75).truncatingRemainder(dividingBy: 1.0)
 
             ZStack {
                 if isActive {
                     Circle()
-                        .stroke(Theme.warn.opacity((1.0 - pulse) * 0.45), lineWidth: 1.5)
-                        .frame(width: 68 + pulse * 68, height: 68 + pulse * 68)
-                    let pulse2 = ((t * 0.85) + 0.5).truncatingRemainder(dividingBy: 1.0)
+                        .stroke(Theme.warn.opacity((1.0 - pulse) * 0.35), lineWidth: 1.4)
+                        .frame(width: 72 + pulse * 68, height: 72 + pulse * 68)
+                    let pulse2 = ((t * 0.75) + 0.5).truncatingRemainder(dividingBy: 1.0)
                     Circle()
-                        .stroke(Theme.warn.opacity((1.0 - pulse2) * 0.30), lineWidth: 1.0)
-                        .frame(width: 68 + pulse2 * 68, height: 68 + pulse2 * 68)
+                        .stroke(Theme.warn.opacity((1.0 - pulse2) * 0.22), lineWidth: 1.0)
+                        .frame(width: 72 + pulse2 * 68, height: 72 + pulse2 * 68)
                 }
 
-                // Ambient halo glow behind capsule
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [Theme.warn.opacity(isActive ? 0.28 : 0.14), .clear],
-                            center: .center,
-                            startRadius: 4,
-                            endRadius: 56
-                        )
-                    )
-                    .frame(width: 112, height: 112)
-
-                // Tactile glass squircle capsule (uses bundled Nano Banana mascot.png if present)
-                Group {
-                    if let url = Bundle.main.url(forResource: "mascot", withExtension: "png"),
-                       let nsImg = NSImage(contentsOf: url)
-                    {
-                        Image(nsImage: nsImg)
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(width: 84, height: 84)
-                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                    .stroke(
-                                        LinearGradient(
-                                            colors: [Color.white.opacity(0.24), Color.white.opacity(0.06)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        lineWidth: 1
-                                    )
-                            )
-                            .shadow(color: Color.black.opacity(0.45), radius: 14, y: 6)
-                            .offset(y: floatY * 0.6)
-                    } else {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .fill(
-                                    LinearGradient(
-                                        colors: [Color(hex: 0x1F222B), Color(hex: 0x12141A)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                        .stroke(
-                                            LinearGradient(
-                                                colors: [Color.white.opacity(0.22), Color.white.opacity(0.05)],
-                                                startPoint: .topLeading,
-                                                endPoint: .bottomTrailing
-                                            ),
-                                            lineWidth: 1
-                                        )
-                                )
-                                .shadow(color: Color.black.opacity(0.45), radius: 14, y: 6)
-
-                            Ellipse()
-                                .stroke(Theme.warn, lineWidth: 3.0)
-                                .frame(width: 30, height: 9)
-                                .shadow(color: Theme.warn.opacity(0.75), radius: 6)
-                                .offset(y: -22 + floatY * 0.7)
-
-                            VStack(spacing: 0) {
-                                Spacer().frame(height: 18)
-                                ZStack {
-                                    HStack(spacing: 28) {
-                                        Circle().fill(Theme.fg).frame(width: 10, height: 10)
-                                        Circle().fill(Theme.fg).frame(width: 10, height: 10)
-                                    }
-                                    .offset(y: -4)
-
-                                    UnevenRoundedRectangle(
-                                        topLeadingRadius: 20,
-                                        bottomLeadingRadius: 4,
-                                        bottomTrailingRadius: 4,
-                                        topTrailingRadius: 20
-                                    )
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [Color(hex: 0xF5F6F9), Color(hex: 0xCFD4DF)],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        )
-                                    )
-                                    .frame(width: 38, height: 34)
-
-                                    HStack(spacing: 12) {
-                                        Circle().fill(Theme.bg).frame(width: 4.5, height: 4.5)
-                                        Circle().fill(Theme.bg).frame(width: 4.5, height: 4.5)
-                                    }
-                                    .offset(y: -2)
-
-                                    Capsule()
-                                        .fill(Theme.warn)
-                                        .frame(width: 10, height: 6.5)
-                                        .offset(y: 6)
-                                }
-                                .offset(y: floatY * 0.25)
-
-                                Capsule()
-                                    .fill(Color.white.opacity(0.18))
-                                    .frame(width: 48, height: 3)
-                            }
-                        }
-                        .frame(width: 76, height: 76)
-                    }
+                if let url = Bundle.main.url(forResource: "mascot", withExtension: "png"),
+                   let nsImg = NSImage(contentsOf: url)
+                {
+                    Image(nsImage: nsImg)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 102, height: 116)
+                        .shadow(color: Color.black.opacity(0.45), radius: 14, y: 8)
+                        .offset(y: floatY * 0.85)
+                } else {
+                    MoleMarkView(size: 76)
+                        .offset(y: floatY * 0.85)
                 }
             }
-            .frame(width: 124, height: 112)
+            .frame(width: 136, height: 126)
         }
     }
 }
@@ -246,7 +129,6 @@ enum HolyMoleMenuBarIcon {
         }
     }
 
-    /// Crisp 22pt monochrome template Mole + Halo silhouette for macOS menu bar.
     static func templateImage() -> NSImage {
         let size = NSSize(width: 20, height: barHeight)
         let img = NSImage(size: size, flipped: false) { _ in

@@ -123,37 +123,49 @@ struct SmartCleanView: View {
     }
 
     private func scanContent(scan: CleanScanResult) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let allExpanded = !filteredCategories.isEmpty && filteredCategories.allSatisfy { store.expandedCategoryIDs.contains($0.id) }
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.fg3)
-                TextField("Filter caches, browsers, apps…", text: $store.cleanFilter)
-                    .textFieldStyle(.plain)
-                    .font(Theme.mono(11.5))
-                    .foregroundStyle(Theme.fg)
-                if !store.cleanFilter.isEmpty {
-                    Button {
-                        store.cleanFilter = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 11))
-                            .foregroundStyle(Theme.fg3)
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.fg3)
+                    TextField("Filter caches, browsers, apps…", text: $store.cleanFilter)
+                        .textFieldStyle(.plain)
+                        .font(Theme.mono(11.5))
+                        .foregroundStyle(Theme.fg)
+                    if !store.cleanFilter.isEmpty {
+                        Button {
+                            store.cleanFilter = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Theme.fg3)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Theme.panel.opacity(0.9))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(Theme.line, lineWidth: 1)
+                )
+
+                PrimaryButton(title: allExpanded ? "Collapse" : "Expand all", accent: false) {
+                    withAnimation(.easeInOut(duration: 0.14)) {
+                        if allExpanded {
+                            store.expandedCategoryIDs.removeAll()
+                        } else {
+                            store.expandedCategoryIDs = Set(filteredCategories.map(\.id))
+                        }
+                    }
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Theme.panel.opacity(0.9))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(Theme.line, lineWidth: 1)
-            )
-
             ScrollView {
                 LazyVStack(spacing: 6) {
                     let maxBytes = max(1, scan.categories.first?.bytes ?? 1)
@@ -229,20 +241,8 @@ struct SmartCleanView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-
     private func statusBanner(_ text: String, accent: Bool) -> some View {
-        VStack(spacing: 10) {
-            Spacer()
-            HolyMoleHeroMascot(isActive: true)
-            Text(text)
-                .font(Theme.mono(12.5, weight: .medium))
-                .foregroundStyle(accent ? Theme.warn : Theme.fg)
-            Text("Reading Mole dry-run output — nothing is deleted during scan.")
-                .font(Theme.mono(10.5))
-                .foregroundStyle(Theme.fg3)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ScanningStatusView(text: text, accent: accent)
     }
 }
 
@@ -397,5 +397,29 @@ struct PrimaryButton: View {
             return isHovered ? Color.white : Theme.fg
         }
         return isHovered ? Theme.elevated : Theme.panel
+    }
+}
+
+private struct ScanningStatusView: View {
+    let text: String
+    let accent: Bool
+    @State private var startedAt = Date()
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1.0)) { context in
+            let elapsed = max(0, Int(context.date.timeIntervalSince(startedAt)))
+            VStack(spacing: 10) {
+                Spacer()
+                HolyMoleHeroMascot(isActive: true)
+                Text(text)
+                    .font(Theme.mono(12.5, weight: .medium))
+                    .foregroundStyle(accent ? Theme.warn : Theme.fg)
+                Text("Dry-run only · elapsed \(elapsed)s · you can switch tabs while it runs")
+                    .font(Theme.mono(10.5))
+                    .foregroundStyle(Theme.fg3)
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }
