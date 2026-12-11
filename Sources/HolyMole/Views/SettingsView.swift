@@ -37,6 +37,45 @@ struct SettingsView: View {
                     }
                     .padding(14)
 
+
+                    if store.showMenuBarIcon {
+                        hairline
+
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Menu bar display")
+                                    .font(Theme.mono(12, weight: .medium))
+                                    .foregroundStyle(Theme.fg)
+                                Text("Show icon only or live CPU / RAM / Disk %")
+                                    .font(Theme.mono(10.5))
+                                    .foregroundStyle(Theme.fg3)
+                            }
+                            Spacer()
+                            HStack(spacing: 2) {
+                                ForEach(MenuBarMode.allCases, id: \.self) { mode in
+                                    let isSelected = store.menuBarMode == mode
+                                    Button {
+                                        store.menuBarMode = mode
+                                    } label: {
+                                        Text(mode.rawValue)
+                                            .font(Theme.mono(11, weight: isSelected ? .medium : .regular))
+                                            .foregroundStyle(isSelected ? Theme.fg : Theme.fg3)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 5)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                    .fill(isSelected ? Theme.elevated : Color.clear)
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(2)
+                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.bg))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.line, lineWidth: 1))
+                        }
+                        .padding(14)
+                    }
                     hairline
 
                     HStack {

@@ -46,11 +46,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         syncMenuBarItem()
         observeMenuBarPref()
     }
-
     private func observeMenuBarPref() {
         guard let store else { return }
         withObservationTracking {
             _ = store.showMenuBarIcon
+            _ = store.menuBarMode
+            _ = store.status
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 self?.syncMenuBarItem()
@@ -63,12 +64,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let store else { return }
         if store.showMenuBarIcon {
             if statusItem == nil {
-                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-                item.button?.image = HolyMoleMenuBarIcon.templateImage()
+                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
                 item.button?.target = self
                 item.button?.action = #selector(bringWindowToFront)
                 statusItem = item
             }
+            statusItem?.button?.image = HolyMoleMenuBarIcon.render(
+                status: store.status,
+                mode: store.menuBarMode
+            )
         } else if let item = statusItem {
             NSStatusBar.system.removeStatusItem(item)
             statusItem = nil

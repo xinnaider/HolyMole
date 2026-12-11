@@ -2,10 +2,23 @@ import AppKit
 import Foundation
 import Observation
 
+struct ActivityNotice: Identifiable, Equatable, Sendable {
+    let id = UUID()
+    let section: SidebarSection
+    let title: String
+    let detail: String
+}
+
 @MainActor
 @Observable
 final class HolyMoleStore {
-    var selectedSection: SidebarSection = .health
+    var selectedSection: SidebarSection = .health {
+        didSet {
+            if completedNotice?.section == selectedSection {
+                completedNotice = nil
+            }
+        }
+    }
 
     var status: MoleStatusSnapshot?
     var cpuHistory: [Double] = []
@@ -24,6 +37,9 @@ final class HolyMoleStore {
     var isAnalyzingDisk = false
     var runningTool: MaintenanceTool?
 
+    /// Clickable completion notice shown in the sidebar when a background task finishes.
+    var completedNotice: ActivityNotice?
+
     var cleanOutputLines: [String] = []
     var toolOutputs: [MaintenanceTool: [String]] = [:]
     var errorMessage: String?
@@ -39,6 +55,12 @@ final class HolyMoleStore {
         }
     }
 
+    var menuBarMode: MenuBarMode {
+        didSet {
+            UserDefaults.standard.set(menuBarMode.rawValue, forKey: Self.menuBarModeKey)
+        }
+    }
+
     var refreshIntervalSeconds: Int {
         didSet {
             UserDefaults.standard.set(refreshIntervalSeconds, forKey: Self.intervalKey)
@@ -46,7 +68,32 @@ final class HolyMoleStore {
         }
     }
 
+    var activeTaskSummary: (section: SidebarSection, label: String)? {
+        if isCleaning { return (.clean, "Cleaning caches…") }
+        if isScanning { return (.clean, "Scanning caches…") }
+        if isAnalyzingDisk { return (.disk, "Analyzing disk…") }
+        if let tool = runningTool { return (.tools, "Running \(tool.title)…") }
+        return nil
+    }
+
+    func isSectionBusy(_ section: SidebarSection) -> Bool {
+        switch section {
+        case .clean: return isScanning || isCleaning
+        case .disk: return isAnalyzingDisk
+        case .tools: return runningTool != nil
+        default: return false
+        }
+    }
+
+    func openCompletedNotice() {
+        guard let notice = completedNotice else { return }
+        showOnboarding = false
+        selectedSection = notice.section
+        completedNotice = nil
+    }
+
     private static let menuBarKey = "HolyMole.showMenuBarIcon"
+    private static let menuBarModeKey = "HolyMole.menuBarMode"
     private static let intervalKey = "HolyMole.refreshIntervalSeconds"
     private static let onboardingKey = "HolyMole.onboardingCompleted"
 
@@ -62,6 +109,13 @@ final class HolyMoleStore {
             self.showMenuBarIcon = true
         }
         let savedInterval = UserDefaults.standard.integer(forKey: Self.intervalKey)
+        if let savedMode = UserDefaults.standard.string(forKey: Self.menuBarModeKey),
+           let mode = MenuBarMode(rawValue: savedMode)
+        {
+            self.menuBarMode = mode
+        } else {
+            self.menuBarMode = .metrics
+        }
         self.refreshIntervalSeconds = [10, 30, 60].contains(savedInterval) ? savedInterval : 10
         self.showOnboarding = !UserDefaults.standard.bool(forKey: Self.onboardingKey)
 
@@ -80,7 +134,6 @@ final class HolyMoleStore {
         hasMoleCLI = ["/opt/homebrew/bin/mo", "/usr/local/bin/mo", "/opt/homebrew/bin/mole", "/usr/local/bin/mole"]
             .contains { FileManager.default.isExecutableFile(atPath: $0) }
 
-        // Probe TCC-protected user directories to detect Full Disk Access reliably
         let probes = [
             (NSHomeDirectory() as NSString).appendingPathComponent("Library/Safari"),
             (NSHomeDirectory() as NSString).appendingPathComponent("Library/Mail"),
@@ -156,6 +209,11 @@ final class HolyMoleStore {
                     if let first = result.categories.first {
                         self.expandedCategoryIDs = [first.id]
                     }
+                    self.completedNotice = ActivityNotice(
+                        section: .clean,
+                        title: "Scan complete",
+                        detail: "\(result.formattedTotal) · click to inspect"
+                    )
                 }
             } catch {
                 if !Task.isCancelled {
@@ -180,6 +238,11 @@ final class HolyMoleStore {
                     self.cleanOutputLines = lines
                     self.scanResult = nil
                     self.expandedCategoryIDs = []
+                    self.completedNotice = ActivityNotice(
+                        section: .clean,
+                        title: "Cleanup done",
+                        detail: "Click to view log"
+                    )
                     self.refreshStatus()
                     self.refreshHistory()
                 }
@@ -209,6 +272,11 @@ final class HolyMoleStore {
             do {
                 let result = try await self.client.analyzeDisk(path: path)
                 self.diskAnalysis = result
+                self.completedNotice = ActivityNotice(
+                    section: .disk,
+                    title: "Disk Map ready",
+                    detail: "\(ByteFormat.compact(result.totalBytes)) · click to open"
+                )
             } catch {
                 self.errorMessage = error.localizedDescription
             }
@@ -225,6 +293,11 @@ final class HolyMoleStore {
             do {
                 let lines = try await self.client.runTool(tool, dryRun: dryRun)
                 self.toolOutputs[tool] = lines
+                self.completedNotice = ActivityNotice(
+                    section: .tools,
+                    title: "\(tool.title) \(dryRun ? "preview" : "done")",
+                    detail: "Click to inspect"
+                )
                 if !dryRun {
                     self.refreshStatus()
                     self.refreshHistory()

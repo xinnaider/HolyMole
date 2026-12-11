@@ -371,8 +371,8 @@ struct PrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(Theme.mono(11.5, weight: .medium))
-                .foregroundStyle(accent ? .white : Theme.fg)
+                .font(Theme.mono(11.5, weight: .semibold))
+                .foregroundStyle(accent ? Theme.bg : Theme.fg)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 7)
                 .background(
@@ -394,7 +394,7 @@ struct PrimaryButton: View {
 
     private var bgColor: Color {
         if accent {
-            return isHovered ? Theme.warn.opacity(0.9) : Theme.warn
+            return isHovered ? Color.white : Theme.fg
         }
         return isHovered ? Theme.elevated : Theme.panel
     }

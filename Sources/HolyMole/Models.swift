@@ -22,6 +22,11 @@ enum SidebarSection: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum MenuBarMode: String, CaseIterable, Sendable {
+    case icon = "Icon"
+    case metrics = "Metrics"
+}
+
 enum MaintenanceTool: String, CaseIterable, Identifiable, Sendable {
     case optimize
     case purge
@@ -57,12 +62,13 @@ struct MoleStatusSnapshot: Decodable, Sendable {
     let disks: [MoleDisk]
     let batteries: [MoleBattery]?
     let thermal: MoleThermal?
+    let topProcesses: [MoleProcess]?
 
     enum CodingKeys: String, CodingKey {
         case healthScore = "health_score"
+        case topProcesses = "top_processes"
         case cpu, memory, disks, batteries, thermal
     }
-
     var primaryDisk: MoleDisk? {
         disks.first(where: { $0.mount == "/" }) ?? disks.first
     }
@@ -140,6 +146,21 @@ struct MoleThermal: Decodable, Sendable {
         case batteryTemp = "battery_temp"
         case systemPower = "system_power"
         case adapterPower = "adapter_power"
+    }
+}
+
+struct MoleProcess: Decodable, Identifiable, Hashable, Sendable {
+    let pid: Int
+    let name: String
+    let cpu: Double
+    let memory: Double
+    let memoryBytes: UInt64?
+
+    var id: Int { pid }
+
+    enum CodingKeys: String, CodingKey {
+        case pid, name, cpu, memory
+        case memoryBytes = "memory_bytes"
     }
 }
 

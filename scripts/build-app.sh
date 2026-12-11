@@ -13,11 +13,12 @@ BIN_PATH="$(swift build -c release --show-bin-path)/${APP_NAME}"
 rm -rf "$APP_BUNDLE"
 mkdir -p "${APP_BUNDLE}/Contents/MacOS" "${APP_BUNDLE}/Contents/Resources"
 cp "$BIN_PATH" "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
-
-# Bundle mascot artwork if generated
-if [[ -f "${ROOT}/assets/mascot.png" ]]; then
-    cp -p "${ROOT}/assets/mascot.png" "${APP_BUNDLE}/Contents/Resources/mascot.png"
-fi
+# Bundle generated artwork and ambient loop video if present
+for asset in mascot.png kpi-disk.png kpi-memory.png kpi-cpu.png kpi-battery.png ambient-bg.png ambient-loop.mp4; do
+    if [[ -f "${ROOT}/assets/${asset}" ]]; then
+        cp -p "${ROOT}/assets/${asset}" "${APP_BUNDLE}/Contents/Resources/${asset}"
+    fi
+done
 
 # Generate full-bleed 1024x1024 AppIcon.icns (prefer assets/icon.png, fallback to full-viewport SVG)
 TMP_ICON="$(mktemp -d)"

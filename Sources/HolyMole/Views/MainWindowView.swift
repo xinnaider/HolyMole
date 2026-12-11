@@ -50,6 +50,8 @@ struct MainWindowView: View {
                     SidebarRow(
                         section: section,
                         badge: badge(for: section),
+                        isBusy: store.isSectionBusy(section),
+                        hasUnreadDone: store.completedNotice?.section == section && store.selectedSection != section,
                         isSelected: store.selectedSection == section,
                         namespace: sidebarNamespace
                     ) {
@@ -62,6 +64,74 @@ struct MainWindowView: View {
             .padding(.horizontal, 8)
 
             Spacer()
+
+            // Live activity or clickable completion notice in sidebar
+            if let task = store.activeTaskSummary {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.16)) {
+                        store.selectedSection = task.section
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.mini)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(task.label)
+                                .font(Theme.mono(10.5, weight: .medium))
+                                .foregroundStyle(Theme.fg)
+                                .lineLimit(1)
+                            Text("in progress")
+                                .font(Theme.mono(9.5))
+                                .foregroundStyle(Theme.fg3)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.elevated))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.lineHi, lineWidth: 1))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
+                .transition(.opacity)
+            } else if let notice = store.completedNotice {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.16)) {
+                        store.openCompletedNotice()
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.warn)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(notice.title)
+                                .font(Theme.mono(10.5, weight: .semibold))
+                                .foregroundStyle(Theme.fg)
+                                .lineLimit(1)
+                            Text(notice.detail)
+                                .font(Theme.mono(9.5))
+                                .foregroundStyle(Theme.fg2)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(Theme.fg3)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.warn.opacity(0.11)))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.warn.opacity(0.35), lineWidth: 1))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
+                .transition(.opacity)
+            }
 
             if !store.hasFullDiskAccess {
                 Button {
@@ -82,7 +152,7 @@ struct MainWindowView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.warn.opacity(0.08)))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.warn.opacity(0.30), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.warn.opacity(0.28), lineWidth: 1))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -91,7 +161,7 @@ struct MainWindowView: View {
             }
 
             if let disk = store.status?.primaryDisk {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("Disk free")
                             .font(Theme.mono(10))
@@ -110,17 +180,17 @@ struct MainWindowView: View {
                                 .frame(width: geo.size.width * ratio)
                         }
                     }
-                    .frame(height: 2.5)
+                    .frame(height: 3)
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.panel.opacity(0.85)))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.silkCardGradient))
                 .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.line, lineWidth: 1))
                 .padding(.horizontal, 10)
                 .padding(.bottom, 10)
             }
         }
-        .frame(width: 200)
-        .background(Theme.sidebar.opacity(0.92))
+        .frame(width: 204)
+        .background(Theme.sidebar.opacity(0.95))
     }
 
     @ViewBuilder
@@ -156,6 +226,8 @@ struct MainWindowView: View {
 private struct SidebarRow: View {
     let section: SidebarSection
     let badge: String?
+    let isBusy: Bool
+    let hasUnreadDone: Bool
     let isSelected: Bool
     let namespace: Namespace.ID
     let action: () -> Void
@@ -167,7 +239,7 @@ private struct SidebarRow: View {
             HStack(spacing: 9) {
                 Image(systemName: section.symbol)
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(isSelected ? Theme.warn : Theme.fg3)
+                    .foregroundStyle(isSelected ? Theme.fg : Theme.fg3)
                     .frame(width: 16)
 
                 Text(section.rawValue)
@@ -176,7 +248,14 @@ private struct SidebarRow: View {
 
                 Spacer()
 
-                if let badge {
+                if isBusy {
+                    ProgressView()
+                        .controlSize(.mini)
+                } else if hasUnreadDone {
+                    Circle()
+                        .fill(Theme.warn)
+                        .frame(width: 6, height: 6)
+                } else if let badge {
                     Text(badge)
                         .font(Theme.mono(10))
                         .foregroundStyle(Theme.fg3)

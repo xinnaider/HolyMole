@@ -1,22 +1,34 @@
 import AppKit
 import SwiftUI
 
+/// Direction 01 · Obsidian Silk — velvety charcoal, crisp silver, warm champagne amber, zero neon.
 enum Theme {
-    static let bg = Color(hex: 0x0B0C0E)
-    static let sidebar = Color(hex: 0x0F1013)
-    static let panel = Color(hex: 0x131418)
-    static let elevated = Color(hex: 0x1A1C22)
+    static let bg = Color(hex: 0x0D0E11)
+    static let sidebar = Color(hex: 0x101115)
+    static let panel = Color(hex: 0x15171C)
+    static let panelTop = Color(hex: 0x191B22)
+    static let panelBottom = Color(hex: 0x13151A)
+    static let elevated = Color(hex: 0x1D2028)
 
-    static let line = Color.white.opacity(0.08)
-    static let lineHi = Color.white.opacity(0.16)
-    static let track = Color.white.opacity(0.08)
+    static let line = Color.white.opacity(0.075)
+    static let lineHi = Color.white.opacity(0.14)
+    static let sheen = Color.white.opacity(0.06)
+    static let track = Color.white.opacity(0.075)
 
     static let fg = Color(hex: 0xECEEF2)
-    static let fg2 = Color(hex: 0x8A8F9B)
-    static let fg3 = Color(hex: 0x525763)
+    static let fg2 = Color(hex: 0x8E93A0)
+    static let fg3 = Color(hex: 0x575C68)
 
-    static let warn = Color(hex: 0xE8633A)
+    static let warn = Color(hex: 0xD99B52)
     static let ok = Color(hex: 0xD6DAE2)
+
+    static var silkCardGradient: LinearGradient {
+        LinearGradient(
+            colors: [panelTop, panelBottom],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
 
     static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         let postScriptName: String
