@@ -2,28 +2,39 @@ import SwiftUI
 
 struct MainWindowView: View {
     @Bindable var store: HolyMoleStore
+    @Namespace private var sidebarNamespace
 
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-            Rectangle()
-                .fill(Theme.line)
-                .frame(width: 1)
-            detailWorkspace
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            AmbientBackdropView(accentActive: store.isScanning || store.isCleaning)
+
+            if store.showOnboarding {
+                OnboardingView(store: store)
+                    .transition(.opacity)
+            } else {
+                HStack(spacing: 0) {
+                    sidebar
+                    Rectangle()
+                        .fill(Theme.line)
+                        .frame(width: 1)
+                    detailWorkspace
+                }
+                .transition(.opacity)
+            }
         }
-        .frame(minWidth: 760, minHeight: 520)
-        .background(Theme.bg)
+        .animation(.easeInOut(duration: 0.2), value: store.showOnboarding)
+        .frame(minWidth: 780, minHeight: 540)
         .preferredColorScheme(.dark)
     }
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // App header (space below macOS traffic lights)
             HStack(spacing: 9) {
-                MoleMarkView(size: 24)
+                MoleMarkView(size: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("HolyMole")
-                        .font(Theme.mono(13, weight: .semibold))
+                        .font(Theme.mono(13.5, weight: .semibold))
                         .foregroundStyle(Theme.fg)
                     Text("mo cleaner")
                         .font(Theme.mono(9.5))
@@ -39,9 +50,12 @@ struct MainWindowView: View {
                     SidebarRow(
                         section: section,
                         badge: badge(for: section),
-                        isSelected: store.selectedSection == section
+                        isSelected: store.selectedSection == section,
+                        namespace: sidebarNamespace
                     ) {
-                        store.selectedSection = section
+                        withAnimation(.easeInOut(duration: 0.16)) {
+                            store.selectedSection = section
+                        }
                     }
                 }
             }
@@ -49,7 +63,33 @@ struct MainWindowView: View {
 
             Spacer()
 
-            // Quiet disk summary pill at bottom of sidebar
+            if !store.hasFullDiskAccess {
+                Button {
+                    store.showOnboarding = true
+                } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: "lock.shield")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.warn)
+                        Text("Permissions")
+                            .font(Theme.mono(10.5, weight: .medium))
+                            .foregroundStyle(Theme.fg2)
+                        Spacer()
+                        Circle()
+                            .fill(Theme.warn)
+                            .frame(width: 6, height: 6)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.warn.opacity(0.08)))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.warn.opacity(0.30), lineWidth: 1))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
+            }
+
             if let disk = store.status?.primaryDisk {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
@@ -73,13 +113,14 @@ struct MainWindowView: View {
                     .frame(height: 2.5)
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.panel))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.panel.opacity(0.85)))
                 .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.line, lineWidth: 1))
-                .padding(10)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 10)
             }
         }
-        .frame(width: 196)
-        .background(Theme.sidebar)
+        .frame(width: 200)
+        .background(Theme.sidebar.opacity(0.92))
     }
 
     @ViewBuilder
@@ -116,6 +157,7 @@ private struct SidebarRow: View {
     let section: SidebarSection
     let badge: String?
     let isSelected: Bool
+    let namespace: Namespace.ID
     let action: () -> Void
 
     @State private var isHovered = false
@@ -125,7 +167,7 @@ private struct SidebarRow: View {
             HStack(spacing: 9) {
                 Image(systemName: section.symbol)
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(isSelected ? Theme.fg : Theme.fg3)
+                    .foregroundStyle(isSelected ? Theme.warn : Theme.fg3)
                     .frame(width: 16)
 
                 Text(section.rawValue)
@@ -142,16 +184,20 @@ private struct SidebarRow: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isSelected ? Theme.elevated : (isHovered ? Color.white.opacity(0.025) : Color.clear))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(isSelected ? Theme.line : Color.clear, lineWidth: 1)
-            )
-            .animation(.easeOut(duration: 0.12), value: isSelected)
-            .animation(.easeOut(duration: 0.10), value: isHovered)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Theme.elevated)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(Theme.lineHi, lineWidth: 1)
+                        )
+                        .matchedGeometryEffect(id: "activeSidebarPill", in: namespace)
+                } else if isHovered {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.white.opacity(0.025))
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

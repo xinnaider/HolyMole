@@ -101,6 +101,25 @@ struct SettingsView: View {
                 sectionGroup {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
+                            Text("Permissions")
+                                .font(Theme.mono(12, weight: .medium))
+                                .foregroundStyle(Theme.fg)
+                            Text(store.hasFullDiskAccess ? "Full Disk Access granted" : "Full Disk Access not granted")
+                                .font(Theme.mono(10.5))
+                                .foregroundStyle(store.hasFullDiskAccess ? Color(hex: 0x34D399) : Theme.warn)
+                        }
+                        Spacer()
+                        PrimaryButton(title: "Review Setup", accent: false) {
+                            store.recheckPermissions()
+                            store.showOnboarding = true
+                        }
+                    }
+                    .padding(14)
+
+                    hairline
+
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text("Powered by Mole")
                                 .font(Theme.mono(12, weight: .medium))
                                 .foregroundStyle(Theme.fg)
@@ -128,7 +147,7 @@ struct SettingsView: View {
 
     private func sectionGroup<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) { content() }
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.panel))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.panel.opacity(0.9)))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1))
     }
 

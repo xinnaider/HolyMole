@@ -124,7 +124,6 @@ struct SmartCleanView: View {
 
     private func scanContent(scan: CleanScanResult) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Filter field
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 11))
@@ -148,7 +147,7 @@ struct SmartCleanView: View {
             .padding(.vertical, 7)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Theme.panel)
+                    .fill(Theme.panel.opacity(0.9))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -202,7 +201,7 @@ struct SmartCleanView: View {
             }
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Theme.panel)
+                    .fill(Theme.panel.opacity(0.9))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -214,37 +213,36 @@ struct SmartCleanView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             Spacer()
-            MoleMarkView(size: 44)
+            HolyMoleHeroMascot(isActive: false)
             Text("Ready to inspect")
-                .font(Theme.mono(13, weight: .medium))
+                .font(Theme.mono(13.5, weight: .semibold))
                 .foregroundStyle(Theme.fg)
             Text("Click Scan to preview every cache, log, and temp item\nbefore anything is removed.")
                 .font(Theme.mono(11))
                 .foregroundStyle(Theme.fg3)
                 .multilineTextAlignment(.center)
+            PrimaryButton(title: "Scan Now", accent: true) {
+                store.scanClean()
+            }
+            .padding(.top, 4)
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func statusBanner(_ text: String, accent: Bool) -> some View {
-        HStack(spacing: 10) {
-            ProgressView()
-                .controlSize(.small)
+        VStack(spacing: 10) {
+            Spacer()
+            HolyMoleHeroMascot(isActive: true)
             Text(text)
-                .font(Theme.mono(12))
-                .foregroundStyle(accent ? Theme.warn : Theme.fg2)
+                .font(Theme.mono(12.5, weight: .medium))
+                .foregroundStyle(accent ? Theme.warn : Theme.fg)
+            Text("Reading Mole dry-run output — nothing is deleted during scan.")
+                .font(Theme.mono(10.5))
+                .foregroundStyle(Theme.fg3)
             Spacer()
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.panel)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(Theme.line, lineWidth: 1)
-        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -265,6 +263,9 @@ private struct CategoryAccordion: View {
                         .foregroundStyle(Theme.fg3)
                         .frame(width: 12)
 
+                    let badge = Self.categoryIcon(for: category.name)
+                    KPIIconBadge(systemName: badge.0, tint: badge.1, size: 24)
+
                     Text(category.name)
                         .font(Theme.mono(12, weight: .medium))
                         .foregroundStyle(Theme.fg)
@@ -278,7 +279,6 @@ private struct CategoryAccordion: View {
 
                     Spacer()
 
-                    // Proportional size bar
                     let ratio = min(1.0, max(0.05, Double(category.bytes) / Double(maxBytes)))
                     ZStack(alignment: .leading) {
                         Capsule().fill(Theme.track)
@@ -341,13 +341,23 @@ private struct CategoryAccordion: View {
         }
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.panel)
+                .fill(Theme.panel.opacity(0.9))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .stroke(Theme.line, lineWidth: 1)
         )
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private static func categoryIcon(for name: String) -> (String, Color) {
+        let lower = name.lowercased()
+        if lower.contains("browser") { return ("globe", Color(hex: 0x38BDF8)) }
+        if lower.contains("user") { return ("folder.fill", Theme.warn) }
+        if lower.contains("dev") || lower.contains("xcode") { return ("hammer.fill", Color(hex: 0xF59E0B)) }
+        if lower.contains("log") { return ("doc.text.fill", Color(hex: 0x94A3B8)) }
+        if lower.contains("app") { return ("square.stack.3d.up.fill", Color(hex: 0x9B7BFF)) }
+        return ("sparkles", Color(hex: 0x34D399))
     }
 }
 
