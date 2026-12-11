@@ -6,24 +6,30 @@ import SwiftUI
 /// Uses bundled `ambient-loop.mp4` (or `ambient-bg.png`) if generated, layered with a subtle dot-matrix.
 struct AmbientBackdropView: View {
     let accentActive: Bool
-
     var body: some View {
-        ZStack {
-            if let videoURL = Bundle.main.url(forResource: "ambient-loop", withExtension: "mp4") {
-                LoopingVideoLayerView(url: videoURL)
-                    .opacity(accentActive ? 0.34 : 0.22)
-            } else if let imgURL = Bundle.main.url(forResource: "ambient-bg", withExtension: "png"),
-                      let nsImg = NSImage(contentsOf: imgURL)
-            {
-                Image(nsImage: nsImg)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .opacity(accentActive ? 0.28 : 0.18)
-            } else {
-                proceduralSheen
-            }
+        GeometryReader { geo in
+            ZStack {
+                if let videoURL = Bundle.main.url(forResource: "ambient-loop", withExtension: "mp4") {
+                    LoopingVideoLayerView(url: videoURL)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .opacity(accentActive ? 0.34 : 0.22)
+                } else if let imgURL = Bundle.main.url(forResource: "ambient-bg", withExtension: "png"),
+                          let nsImg = NSImage(contentsOf: imgURL)
+                {
+                    Image(nsImage: nsImg)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                        .opacity(accentActive ? 0.28 : 0.18)
+                } else {
+                    proceduralSheen
+                }
 
-            dotMatrix
+                dotMatrix
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
         }
         .allowsHitTesting(false)
         .ignoresSafeArea()

@@ -15,7 +15,7 @@ struct HolyMoleApp: App {
                 }
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 820, height: 560)
+        .defaultSize(width: 840, height: 640)
         .commands {
             CommandGroup(replacing: .newItem) {}
         }
